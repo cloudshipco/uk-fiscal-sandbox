@@ -41,7 +41,7 @@ A browser-based tool for exploring UK tax policy scenarios with ETI (Elasticity 
 # Install dependencies
 bun install
 
-# Run development server
+# Run development server (serves static files on port 3000)
 bun run dev
 
 # Build browser bundle
@@ -53,6 +53,8 @@ bun run deploy
 
 ## Architecture
 
+All calculations run client-side in the browser - no server required.
+
 ```
 src/
 ├── domain/           # Core fiscal calculations
@@ -62,7 +64,6 @@ src/
 │   ├── incomeTax.ts  # Income tax calculations
 │   ├── behaviour.ts  # ETI/Laffer responses
 │   └── ...           # Other tax modules
-├── server/           # Express server (optional)
 └── bundle-entry.ts   # Browser bundle entry point
 
 public/
