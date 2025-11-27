@@ -3,3 +3,13 @@ node_modules/
 *.log
 public/fiscal.js
 .claude/settings.local.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build
+dist/
