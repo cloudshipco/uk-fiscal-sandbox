@@ -1,0 +1,21 @@
+// Entry point for browser bundle - exports everything needed client-side
+
+export {
+  baselineIncomeTaxSystem,
+  baselineNiSystem,
+  baselineAggregateBases,
+  baselineElasticities,
+  baselineVatRate,
+  baselineCgtRate,
+  baselineCorpRate,
+  baselinePropertyRate,
+} from "./domain/config";
+
+export { runScenario } from "./domain/scenario";
+
+export type {
+  PolicyLevers,
+  ScenarioResult,
+  ScenarioRunnerDeps,
+} from "./domain/types";
+export type { ScenarioRunnerDeps as RunnerDeps } from "./domain/scenario";

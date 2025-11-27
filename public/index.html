@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" x-data="fiscalApp()" x-init="init()">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UK Fiscal Sandbox</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/main.js"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <h1>UK Fiscal Sandbox <button class="info-btn" @click="showModal('overview')">i</button></h1>
+    <p class="subtitle">Explore UK tax policy scenarios with ETI/Laffer behavioural modelling</p>
+  </header>
+
+  <!-- Modal -->
+  <div class="modal-overlay" x-show="modal" x-cloak @click.self="modal = null">
+    <div class="modal">
+      <button class="modal-close" @click="modal = null">&times;</button>
+      <div x-html="modalContent"></div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- Left: Controls -->
+    <div class="panel panel-controls">
+      <!-- Presets -->
+      <section class="card">
+        <h2>Quick Presets <button class="info-btn" @click="showModal('presets')">i</button></h2>
+        <div class="button-group">
+          <button class="btn btn-secondary btn-small" @click="loadPreset('baseline')">Baseline</button>
+          <button class="btn btn-secondary btn-small" @click="loadPreset('abolishNiOnly')">Abolish NI</button>
+          <button class="btn btn-primary btn-small" @click="loadPreset('friendFullPackage')">FM Prescription</button>
+        </div>
+      </section>
+
+      <!-- Controls -->
+      <section class="card">
+        <h2>Policy Levers</h2>
+
+        <div class="form-section">
+          <h3>National Insurance <button class="info-btn" @click="showModal('ni')">i</button></h3>
+          <label class="checkbox-label">
+            <input type="checkbox" x-model="levers.abolishNi" @change="runScenario()" />
+            Abolish employee NI
+          </label>
+          <div class="form-group" style="margin-top: 0.5rem;">
+            <label>Employment tax (%)</label>
+            <input type="number" step="1" x-model.number="employmentTaxInput" @input="runScenario()" />
+            <span class="help-text">Employer-side. 0 = abolish, current = 15%</span>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Income Tax <button class="info-btn" @click="showModal('incomeTax')">i</button></h3>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>Basic (%)</label>
+              <input type="number" step="1" x-model.number="levers.incomeTaxRatesOverride.basic" @input="runScenario()" />
+              <span class="help-text">Now: 20%</span>
+            </div>
+            <div class="form-group">
+              <label>Higher (%)</label>
+              <input type="number" step="1" x-model.number="levers.incomeTaxRatesOverride.higher" @input="runScenario()" />
+              <span class="help-text">Now: 40%</span>
+            </div>
+            <div class="form-group">
+              <label>Additional (%)</label>
+              <input type="number" step="1" x-model.number="levers.incomeTaxRatesOverride.additional" @input="runScenario()" />
+              <span class="help-text">Now: 45%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>VAT <button class="info-btn" @click="showModal('vat')">i</button></h3>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Rate change (pp)</label>
+              <input type="number" step="0.5" x-model.number="vatDeltaInput" @input="runScenario()" />
+              <span class="help-text">e.g. -2.5</span>
+            </div>
+            <div class="form-group">
+              <label>Base multiplier</label>
+              <input type="number" step="0.01" x-model.number="levers.vatBaseMultiplier" @input="runScenario()" />
+              <span class="help-text">&gt;1 = broader</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Capital Gains <button class="info-btn" @click="showModal('cgt')">i</button></h3>
+          <label class="checkbox-label">
+            <input type="checkbox" x-model="levers.cgtEqualiseWithIncomeTax" @change="runScenario()" />
+            Equalise with income tax
+          </label>
+          <div class="grid-2" x-show="levers.cgtEqualiseWithIncomeTax" style="margin-top: 0.5rem;">
+            <div class="form-group">
+              <label>Allowance (£k)</label>
+              <input type="number" step="1" x-model.number="cgtAllowanceInput" @input="runScenario()" />
+            </div>
+            <div class="form-group">
+              <label>Real gain margin (%)</label>
+              <input type="number" step="0.5" x-model.number="cgtMarginInput" @input="runScenario()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Corporation Tax <button class="info-btn" @click="showModal('corpTax')">i</button></h3>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Rate (%)</label>
+              <input type="number" step="1" x-model.number="corpRateInput" @input="runScenario()" />
+              <span class="help-text">Now: 25%</span>
+            </div>
+            <div class="form-group">
+              <label>Allowance factor</label>
+              <input type="number" step="0.1" x-model.number="levers.corporationAllowanceFactor" @input="runScenario()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Other <button class="info-btn" @click="showModal('otherTaxes')">i</button></h3>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Property progressivity</label>
+              <input type="number" step="0.1" x-model.number="levers.propertyProgressivityFactor" @input="runScenario()" />
+            </div>
+            <div class="form-group">
+              <label>Energy levy cut (%)</label>
+              <input type="number" step="10" x-model.number="energyCutInput" @input="runScenario()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Spending <button class="info-btn" @click="showModal('spending')">i</button></h3>
+          <div class="form-group">
+            <label>Cut (% of GDP)</label>
+            <input type="number" step="0.5" x-model.number="levers.spendingCutPercentOfGdp" @input="runScenario()" />
+            <span class="help-text">e.g. 3 = £78bn cut</span>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Behavioural <button class="info-btn" @click="showModal('eti')">i</button></h3>
+          <label class="checkbox-label">
+            <input type="checkbox" x-model="levers.applyLafferResponse" @change="runScenario()" />
+            Apply ETI/Laffer responses
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right: Results -->
+    <div class="panel panel-results">
+      <section class="card" x-show="result">
+        <div class="results-header">
+          <h2>Results <button class="info-btn" @click="showModal('results')">i</button></h2>
+          <div class="button-group">
+            <button class="btn btn-secondary btn-small" @click="showModal('diff')">Compare</button>
+            <button class="btn btn-secondary btn-small" @click="downloadReport()">Download</button>
+            <button class="btn btn-secondary btn-small" @click="share">
+              <span x-show="!copied">Share</span>
+              <span x-show="copied">Copied!</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="results-summary">
+          <div class="result-box" :class="deltaRevenueClass">
+            <span class="result-label">Revenue</span>
+            <span class="result-value" x-text="formatBn(result.deltaRevenue)"></span>
+          </div>
+          <div class="result-box" :class="deltaDeficitClass">
+            <span class="result-label">Deficit</span>
+            <span class="result-value" x-text="formatBn(result.deltaDeficit)"></span>
+          </div>
+        </div>
+
+        <h3>Revenue by Head</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Tax</th>
+              <th class="numeric">£bn</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="(value, key) in result.revenueByHead" :key="key">
+              <tr>
+                <td x-text="formatLabel(key)"></td>
+                <td class="numeric" x-text="(value / 1e9).toFixed(1)"></td>
+              </tr>
+            </template>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td><strong>Total</strong></td>
+              <td class="numeric"><strong x-text="(result.totalRevenue / 1e9).toFixed(1)"></strong></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <h3>Summary</h3>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span class="summary-label">Revenue (Reform)</span>
+            <span class="summary-value" x-text="(result.totalRevenue / 1e9).toFixed(0) + 'bn'"></span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Spending (Reform)</span>
+            <span class="summary-value" x-text="(result.spendingReform / 1e9).toFixed(0) + 'bn'"></span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Deficit (Baseline)</span>
+            <span class="summary-value" x-text="(result.deficitBaseline / 1e9).toFixed(0) + 'bn'"></span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Deficit (Reform)</span>
+            <span class="summary-value" x-text="(result.deficitReform / 1e9).toFixed(0) + 'bn'"></span>
+          </div>
+        </div>
+
+        <div class="notes" x-show="result.notes && result.notes.length > 0">
+          <h4>Notes</h4>
+          <ul>
+            <template x-for="note in result.notes" :key="note">
+              <li x-text="note"></li>
+            </template>
+          </ul>
+        </div>
+      </section>
+
+      <footer>
+        <p>All figures are rough estimates. ETI = Elasticity of Taxable Income.</p>
+        <p>Based on approximate 2025/26 UK fiscal parameters.</p>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "fiscal-sandbox",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "bun run src/server/index.ts",
+    "start": "bun run src/server/index.ts",
+    "build": "bun build src/bundle-entry.ts --outfile public/fiscal.js --target browser --minify",
+    "deploy": "bun run build && rsync -avz --delete --chmod=D755,F644 public/ cloudship-staging-1:/var/www/fs.cloudship.co.uk/"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}
