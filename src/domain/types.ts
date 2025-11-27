@@ -51,6 +51,13 @@ export interface PolicyLevers {
   abolishNi: boolean;
   employmentTaxRate?: number; // replacement employer-side tax rate (e.g. 0.10 for 10%)
 
+  /**
+   * If true, disable the personal allowance taper between paTaperStart and paTaperEnd.
+   * Everyone receives the full personal allowance regardless of income.
+   * Baseline behaviour keeps this false.
+   */
+  removePaTaper?: boolean;
+
   incomeTaxRatesOverride?: {
     basic?: number;      // e.g. 0.30
     higher?: number;     // 0.43
@@ -85,6 +92,8 @@ export interface PolicyLevers {
   applyFriend8SpendingCut?: boolean;
 }
 
+import type { DecileImpactResult } from "./deciles";
+
 export interface ScenarioResult {
   revenueByHead: {
     incomeTax: number;
@@ -108,4 +117,6 @@ export interface ScenarioResult {
   deltaDeficit: number;
 
   notes: string[];
+
+  decileImpacts?: DecileImpactResult;
 }

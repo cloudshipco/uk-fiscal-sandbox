@@ -26,6 +26,7 @@ const deps = {
 // Default levers (no policy change)
 const noChangeLevers = {
   abolishNi: false,
+  removePaTaper: false,
   applyLafferResponse: false,
   vatRateDelta: 0,
   vatBaseMultiplier: 1,
@@ -48,14 +49,14 @@ const presets = {
     incomeTaxRatesOverride: { basic: 30, higher: 43, additional: 47 },
     applyLafferResponse: true,
     vatRateDelta: -0.025,
-    vatBaseMultiplier: 1.05,
+    vatBaseMultiplier: 1.15,
     cgtEqualiseWithIncomeTax: true,
-    cgtAnnualAllowance: 10000,
-    cgtRealGainMargin: 0.03,
-    corporationTaxRate: 0.19,
-    corporationAllowanceFactor: 1.2,
-    propertyProgressivityFactor: 1.5,
-    energyLevyCutFraction: 0.5,
+    cgtAnnualAllowance: 2000000,
+    cgtRealGainMargin: 0.02,
+    corporationTaxRate: 0.21,
+    corporationAllowanceFactor: 0.67,
+    propertyProgressivityFactor: 1.10,
+    energyLevyCutFraction: 0.25,
     spendingCutPercentOfGdp: 3,
   },
 
@@ -77,7 +78,7 @@ const presets = {
 
 // URL encoding/decoding for sharing
 // Compact format: single param 's' with comma-separated values
-// Order: ni,laffer,itB,itH,itA,vatD,vatM,cgtEq,cgtA,cgtM,corpR,corpA,propP,energy,spend,empTax
+// Order: ni,laffer,itB,itH,itA,vatD,vatM,cgtEq,cgtA,cgtM,corpR,corpA,propP,energy,spend,empTax,removePaTaper
 function encodeState(levers) {
   const vals = [
     levers.abolishNi ? 1 : 0,
@@ -96,6 +97,7 @@ function encodeState(levers) {
     Math.round((levers.energyLevyCutFraction ?? 0) * 100),
     Math.round((levers.spendingCutPercentOfGdp ?? 0) * 10),
     levers.employmentTaxRate ? Math.round(levers.employmentTaxRate * 100) : 0,
+    levers.removePaTaper ? 1 : 0,
   ];
   return vals.join(",");
 }
@@ -123,6 +125,7 @@ function decodeState(str) {
     energyLevyCutFraction: vals[13] / 100,
     spendingCutPercentOfGdp: vals[14] / 10,
     employmentTaxRate: vals[15] > 0 ? vals[15] / 100 : null,
+    removePaTaper: vals[16] === 1,
   };
 }
 
@@ -276,6 +279,61 @@ const modalContent = {
     <p>This shows the difference between your current scenario and the baseline (current UK tax system with no changes).</p>
   `,
 
+  deciles: `
+    <h3>Distributional Impact by Decile</h3>
+    <p>The population is divided into 10 groups (deciles) from <strong>D1</strong> (lowest income) to <strong>D10</strong> (highest income).</p>
+
+    <h4>Decile Profiles</h4>
+    <table style="width:100%; font-size:0.75rem; border-collapse:collapse; margin-bottom:0.75rem;">
+      <thead>
+        <tr style="border-bottom:1px solid #ddd;">
+          <th style="text-align:left; padding:0.25rem;">Decile</th>
+          <th style="text-align:right; padding:0.25rem;">Gross Income</th>
+          <th style="text-align:right; padding:0.25rem;">Labour</th>
+          <th style="text-align:right; padding:0.25rem;">Property Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>D1 (Poorest)</td><td style="text-align:right">£11,200</td><td style="text-align:right">£8,000</td><td style="text-align:right">£80,000</td></tr>
+        <tr><td>D2</td><td style="text-align:right">£17,300</td><td style="text-align:right">£14,000</td><td style="text-align:right">£100,000</td></tr>
+        <tr><td>D3</td><td style="text-align:right">£22,450</td><td style="text-align:right">£19,000</td><td style="text-align:right">£130,000</td></tr>
+        <tr><td>D4</td><td style="text-align:right">£27,600</td><td style="text-align:right">£24,000</td><td style="text-align:right">£160,000</td></tr>
+        <tr><td>D5</td><td style="text-align:right">£33,750</td><td style="text-align:right">£30,000</td><td style="text-align:right">£190,000</td></tr>
+        <tr><td>D6</td><td style="text-align:right">£42,100</td><td style="text-align:right">£38,000</td><td style="text-align:right">£230,000</td></tr>
+        <tr><td>D7</td><td style="text-align:right">£52,800</td><td style="text-align:right">£48,000</td><td style="text-align:right">£270,000</td></tr>
+        <tr><td>D8</td><td style="text-align:right">£66,800</td><td style="text-align:right">£60,000</td><td style="text-align:right">£320,000</td></tr>
+        <tr><td>D9</td><td style="text-align:right">£91,000</td><td style="text-align:right">£80,000</td><td style="text-align:right">£400,000</td></tr>
+        <tr><td>D10 (Richest)</td><td style="text-align:right">£180,000</td><td style="text-align:right">£150,000</td><td style="text-align:right">£750,000</td></tr>
+      </tbody>
+    </table>
+
+    <h4>How to read the chart</h4>
+    <ul>
+      <li><strong>Green bars</strong>: Households are better off (net income increases)</li>
+      <li><strong>Red bars</strong>: Households are worse off (net income decreases)</li>
+    </ul>
+
+    <h4>What's included</h4>
+    <ul>
+      <li>Income tax, Employee NI, Employer tax (passed to workers)</li>
+      <li>VAT (based on consumption patterns)</li>
+      <li>Energy levies, Property tax</li>
+    </ul>
+
+    <h4>Important: Static Analysis</h4>
+    <p style="background:#fff8e1; padding:0.5rem; border-radius:4px; border-left:3px solid #ffc107;">
+      This is <strong>static incidence</strong> — it shows what happens if households don't change behaviour.
+      The aggregate revenue figures use ETI/Laffer responses where higher rates reduce the tax base.
+      So the macro numbers may show flat revenue while deciles show higher taxes — the difference is behavioural response.
+    </p>
+
+    <h4>Not included</h4>
+    <ul>
+      <li>CGT and Corporation Tax (not allocated to households)</li>
+      <li>Benefits/transfers (only taxes modelled)</li>
+    </ul>
+  `,
+
   results: `
     <h3>Understanding Results</h3>
     <h4>Revenue Change</h4>
@@ -300,6 +358,7 @@ window.fiscalApp = function() {
   return {
     levers: {
       abolishNi: true,
+      removePaTaper: false,
       incomeTaxRatesOverride: { basic: 30, higher: 43, additional: 47 },
       applyLafferResponse: true,
       vatRateDelta: 0,
@@ -451,9 +510,126 @@ window.fiscalApp = function() {
       this.runScenario();
     },
 
+    decileChart: null,
+
+    renderDecileChart() {
+      if (!this.result?.decileImpacts) return;
+
+      const chartDom = document.getElementById('decile-chart');
+      if (!chartDom) return;
+
+      // Initialize chart if not already done
+      if (!this.decileChart) {
+        this.decileChart = echarts.init(chartDom);
+      }
+
+      const deciles = this.result.decileImpacts.deciles;
+      const labels = deciles.map(d => `D${d.decile}`);
+      const values = deciles.map(d => Math.round(d.netChangeAbs));
+
+      // Color bars based on positive/negative
+      const colors = values.map(v => v >= 0 ? '#34a853' : '#ea4335');
+
+      const option = {
+        tooltip: {
+          trigger: 'item',
+          confine: true,
+          formatter: (params) => {
+            const d = deciles[params.dataIndex];
+            if (!d) return '';
+
+            const decileLabel = d.decile === 1 ? 'D1 (Poorest)' : d.decile === 10 ? 'D10 (Richest)' : `D${d.decile}`;
+            const fmt = (v) => (v >= 0 ? '+' : '') + Math.round(v).toLocaleString();
+
+            // Check if detailed breakdown is available
+            if (!d.taxBaseline || !d.taxReform) {
+              return `<strong>${decileLabel}</strong><br/>
+                Gross income: £${d.grossIncomeBaseline.toLocaleString()}<br/>
+                Net change: £${fmt(d.netChangeAbs)}/yr (${(d.netChangePct * 100).toFixed(1)}%)`;
+            }
+
+            const itChange = d.taxReform.incomeTax - d.taxBaseline.incomeTax;
+            const niChange = d.taxReform.niEmployee - d.taxBaseline.niEmployee;
+            const empChange = d.taxReform.employerTax - d.taxBaseline.employerTax;
+            const vatChange = d.taxReform.vat - d.taxBaseline.vat;
+            const energyChange = d.taxReform.energyLevy - d.taxBaseline.energyLevy;
+            const propChange = d.taxReform.propertyTax - d.taxBaseline.propertyTax;
+
+            return `<div style="min-width:200px">
+              <strong>${decileLabel}</strong><br/>
+              <span style="color:#888">Labour: £${(d.labourIncome || 0).toLocaleString()} · Gross: £${d.grossIncomeBaseline.toLocaleString()}</span>
+              <hr style="margin:4px 0;border:none;border-top:1px solid #eee"/>
+              <table style="width:100%;font-size:11px">
+                <tr><td>Income Tax</td><td style="text-align:right;color:${itChange <= 0 ? '#1e7e34' : '#c5221f'}">${fmt(itChange)}</td></tr>
+                <tr><td>Employee NI</td><td style="text-align:right;color:${niChange <= 0 ? '#1e7e34' : '#c5221f'}">${fmt(niChange)}</td></tr>
+                <tr><td>Employer Tax</td><td style="text-align:right;color:${empChange <= 0 ? '#1e7e34' : '#c5221f'}">${fmt(empChange)}</td></tr>
+                <tr><td>VAT</td><td style="text-align:right;color:${vatChange <= 0 ? '#1e7e34' : '#c5221f'}">${fmt(vatChange)}</td></tr>
+                <tr><td>Energy</td><td style="text-align:right;color:${energyChange <= 0 ? '#1e7e34' : '#c5221f'}">${fmt(energyChange)}</td></tr>
+                <tr><td>Property</td><td style="text-align:right;color:${propChange <= 0 ? '#1e7e34' : '#c5221f'}">${fmt(propChange)}</td></tr>
+              </table>
+              <hr style="margin:4px 0;border:none;border-top:1px solid #ddd"/>
+              <strong>Net change: <span style="color:${d.netChangeAbs >= 0 ? '#1e7e34' : '#c5221f'}">£${fmt(d.netChangeAbs)}/yr (${(d.netChangePct * 100).toFixed(1)}%)</span></strong>
+            </div>`;
+          }
+        },
+        grid: {
+          left: '12%',
+          right: '4%',
+          top: '12%',
+          bottom: '18%'
+        },
+        title: {
+          text: 'Poorest → Richest',
+          left: 'center',
+          bottom: 0,
+          textStyle: {
+            fontSize: 10,
+            fontWeight: 'normal',
+            color: '#888'
+          }
+        },
+        xAxis: {
+          type: 'category',
+          data: labels,
+          axisLabel: {
+            fontSize: 11
+          },
+          axisTick: {
+            alignWithLabel: true
+          }
+        },
+        yAxis: {
+          type: 'value',
+          name: '£/yr',
+          nameLocation: 'middle',
+          nameGap: 45,
+          nameTextStyle: {
+            fontSize: 11
+          },
+          axisLabel: {
+            fontSize: 10,
+            formatter: (v) => v >= 0 ? `+${v}` : v
+          }
+        },
+        series: [{
+          type: 'bar',
+          data: values.map((v, i) => ({
+            value: v,
+            itemStyle: { color: colors[i] }
+          })),
+          label: {
+            show: false
+          }
+        }]
+      };
+
+      this.decileChart.setOption(option);
+    },
+
     applyLevers(preset) {
       this.levers = {
         abolishNi: preset.abolishNi ?? false,
+        removePaTaper: preset.removePaTaper ?? false,
         employmentTaxRate: preset.employmentTaxRate ?? null,
         incomeTaxRatesOverride: preset.incomeTaxRatesOverride ?? { basic: 20, higher: 40, additional: 45 },
         applyLafferResponse: preset.applyLafferResponse ?? false,
@@ -514,6 +690,9 @@ window.fiscalApp = function() {
 
       // Update share URL
       this.updateShareUrl();
+
+      // Render decile chart (delay to ensure DOM is ready)
+      setTimeout(() => this.renderDecileChart(), 50);
     },
 
     updateShareUrl() {
@@ -556,6 +735,10 @@ window.fiscalApp = function() {
 
       if (this.levers.abolishNi) {
         policyChanges.push("- **Abolish employee National Insurance**: Employee NI contributions eliminated");
+      }
+
+      if (this.levers.removePaTaper) {
+        policyChanges.push("- **Remove personal allowance taper**: Full £12,570 allowance for all incomes (eliminates 60% effective rate between £100k-£125k)");
       }
 
       if (this.levers.employmentTaxRate !== undefined && this.levers.employmentTaxRate !== null) {

@@ -15,6 +15,7 @@ import { computeCorpBaseline, computeCorpReform } from "./corporationTax";
 import { computePropertyBaseline, computePropertyReform } from "./propertyTax";
 import { computeEnergyBaseline, computeEnergyReform } from "./energy";
 import { computeSpendingReform } from "./spending";
+import { computeDecileImpacts } from "./deciles";
 
 export interface ScenarioRunnerDeps {
   incomeTaxSystem: IncomeTaxSystem;
@@ -129,6 +130,18 @@ export function runScenario(
     notes.push(`Spending cut by ${levers.spendingCutPercentOfGdp}% of GDP`);
   }
 
+  // Compute decile-level distributional impacts
+  const decileImpacts = computeDecileImpacts(
+    {
+      incomeTaxSystem,
+      niSystem,
+      baselineVatRate,
+      baselinePropertyRate,
+      energyLevyRevenueBaseline: bases.energyLevyRevenueBaseline,
+    },
+    levers
+  );
+
   return {
     revenueByHead,
     totalRevenue: revenueReform,
@@ -139,5 +152,6 @@ export function runScenario(
     deltaRevenue: revenueReform - revenueBaseline,
     deltaDeficit: deficitReform - deficitBaseline,
     notes,
+    decileImpacts,
   };
 }

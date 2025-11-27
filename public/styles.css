@@ -388,6 +388,38 @@ footer p {
   margin-bottom: 0.15rem;
 }
 
+/* Decile section */
+.decile-section {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #eee;
+}
+
+.decile-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background: #f9f9fb;
+  border-radius: 5px;
+}
+
+.positive-text {
+  color: #1e7e34;
+}
+
+.negative-text {
+  color: #c5221f;
+}
+
+.decile-note {
+  font-size: 0.7rem;
+  color: #888;
+  margin-top: 0.25rem;
+  text-align: center;
+}
+
 /* Hidden */
 [x-cloak] {
   display: none !important;

@@ -19,3 +19,10 @@ export type {
   ScenarioRunnerDeps,
 } from "./domain/types";
 export type { ScenarioRunnerDeps as RunnerDeps } from "./domain/scenario";
+
+export type {
+  DecileProfile,
+  DecileImpact,
+  DecileImpactResult,
+  TaxBreakdown,
+} from "./domain/deciles";
