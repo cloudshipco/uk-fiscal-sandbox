@@ -244,6 +244,17 @@
           <p class="decile-note">Static incidence: assumes no behavioural change. Click <button class="info-btn" style="margin:0" @click="showModal('deciles')">i</button> for details.</p>
         </div>
 
+        <div class="marginal-rate-section">
+          <h3>Marginal Tax Rates <button class="info-btn" @click="showModal('marginalRates')">i</button></h3>
+          <div id="marginal-rate-chart" style="width: 100%; height: 280px;" x-init="$watch('result', () => renderMarginalRateChart())"></div>
+          <div class="marginal-rate-legend">
+            <span class="legend-item"><span class="legend-color" style="background: #4285f4;"></span> Income Tax</span>
+            <span class="legend-item"><span class="legend-color" style="background: #34a853;"></span> + Employee NI</span>
+            <span class="legend-item"><span class="legend-color" style="background: #ea4335;"></span> + Employer Tax</span>
+          </div>
+          <p class="marginal-note" x-show="!levers.removePaTaper">The spike between £100k-£125k is the 60% "taper trap" where personal allowance is withdrawn.</p>
+        </div>
+
         <div class="notes" x-show="result.notes && result.notes.length > 0">
           <h4>Notes</h4>
           <ul>

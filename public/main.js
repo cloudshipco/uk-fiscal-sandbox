@@ -1,6 +1,7 @@
 // Import from bundled domain code
 import {
   runScenario,
+  computeMarginalRateSchedule,
   baselineIncomeTaxSystem,
   baselineNiSystem,
   baselineAggregateBases,
@@ -351,6 +352,36 @@ const modalContent = {
       <li>Real policy would have transition costs</li>
     </ul>
   `,
+
+  marginalRates: `
+    <h3>Marginal Tax Rates by Income</h3>
+    <p>This chart shows the <strong>marginal tax rate</strong> — the tax on the next pound earned — at different income levels.</p>
+
+    <h4>The Lines</h4>
+    <ul>
+      <li><strong style="color:#4285f4">Blue</strong>: Income tax only</li>
+      <li><strong style="color:#34a853">Green</strong>: Income tax + Employee NI (what you see on your payslip)</li>
+      <li><strong style="color:#ea4335">Red</strong>: Total labour wedge (income tax + employee NI + employer tax)</li>
+    </ul>
+
+    <h4>The "Taper Trap" (£100k-£125k)</h4>
+    <p style="background:#fff8e1; padding:0.5rem; border-radius:4px; border-left:3px solid #ffc107;">
+      Between £100,000 and £125,140, the personal allowance is withdrawn at £1 for every £2 earned.
+      This creates an effective <strong>60% marginal income tax rate</strong> in this range — higher than the 45% additional rate!
+    </p>
+    <p>The "Remove PA taper" checkbox eliminates this cliff, giving everyone the full £12,570 allowance regardless of income.</p>
+
+    <h4>Key Income Thresholds</h4>
+    <table style="width:100%; font-size:0.8rem; border-collapse:collapse;">
+      <tr><td>£12,570</td><td>Personal allowance ends, 20% basic rate begins</td></tr>
+      <tr><td>£50,270</td><td>Higher rate (40%) begins, employee NI drops from 8% to 2%</td></tr>
+      <tr><td>£100,000</td><td>PA taper begins (60% effective rate)</td></tr>
+      <tr><td>£125,140</td><td>PA fully withdrawn, 45% additional rate begins</td></tr>
+    </table>
+
+    <h4>Why This Matters</h4>
+    <p>High marginal rates create deadweight loss and discourage work. The taper trap particularly affects professionals around the £100k mark, creating incentives to avoid crossing this threshold.</p>
+  `,
 };
 
 // Make fiscalApp available globally for Alpine
@@ -511,6 +542,7 @@ window.fiscalApp = function() {
     },
 
     decileChart: null,
+    marginalRateChart: null,
 
     renderDecileChart() {
       if (!this.result?.decileImpacts) return;
@@ -626,6 +658,128 @@ window.fiscalApp = function() {
       this.decileChart.setOption(option);
     },
 
+    renderMarginalRateChart() {
+      const chartDom = document.getElementById('marginal-rate-chart');
+      if (!chartDom) return;
+
+      // Initialize chart if not already done
+      if (!this.marginalRateChart) {
+        this.marginalRateChart = echarts.init(chartDom);
+      }
+
+      // Compute marginal rates with current levers
+      const fullLevers = {
+        ...noChangeLevers,
+        ...this.levers,
+      };
+
+      const schedule = computeMarginalRateSchedule(
+        baselineIncomeTaxSystem,
+        baselineNiSystem,
+        fullLevers,
+        { min: 0, max: 200_000, step: 1_000 }
+      );
+
+      const incomes = schedule.points.map(p => p.income);
+      const incomeTaxRates = schedule.points.map(p => p.incomeTaxRate * 100);
+      const combinedRates = schedule.points.map(p => p.combinedRate * 100);
+      const labourWedges = schedule.points.map(p => p.labourWedge * 100);
+
+      const option = {
+        tooltip: {
+          trigger: 'axis',
+          confine: true,
+          formatter: (params) => {
+            const income = params[0].axisValue;
+            const point = schedule.points.find(p => p.income === income);
+            if (!point) return '';
+
+            return `<div style="min-width:180px">
+              <strong>£${income.toLocaleString()}</strong>
+              <hr style="margin:4px 0;border:none;border-top:1px solid #eee"/>
+              <table style="width:100%;font-size:11px">
+                <tr><td><span style="color:#4285f4">●</span> Income Tax</td><td style="text-align:right">${(point.incomeTaxRate * 100).toFixed(0)}%</td></tr>
+                <tr><td><span style="color:#34a853">●</span> + Employee NI</td><td style="text-align:right">${(point.combinedRate * 100).toFixed(0)}%</td></tr>
+                <tr><td><span style="color:#ea4335">●</span> + Employer Tax</td><td style="text-align:right">${(point.labourWedge * 100).toFixed(0)}%</td></tr>
+              </table>
+            </div>`;
+          }
+        },
+        grid: {
+          left: '12%',
+          right: '4%',
+          top: '8%',
+          bottom: '15%'
+        },
+        xAxis: {
+          type: 'category',
+          data: incomes,
+          axisLabel: {
+            fontSize: 10,
+            formatter: (v) => {
+              const num = parseInt(v);
+              if (num >= 1000) return '£' + (num / 1000) + 'k';
+              return '£' + num;
+            },
+            interval: 19 // Show every 20th label (every £20k)
+          },
+          axisTick: {
+            alignWithLabel: true
+          },
+          name: 'Gross Income',
+          nameLocation: 'middle',
+          nameGap: 25,
+          nameTextStyle: {
+            fontSize: 10,
+            color: '#888'
+          }
+        },
+        yAxis: {
+          type: 'value',
+          name: 'Marginal Rate',
+          nameLocation: 'middle',
+          nameGap: 40,
+          nameTextStyle: {
+            fontSize: 10
+          },
+          min: 0,
+          max: 80,
+          axisLabel: {
+            fontSize: 10,
+            formatter: (v) => v + '%'
+          }
+        },
+        series: [
+          {
+            name: 'Income Tax',
+            type: 'line',
+            data: incomeTaxRates,
+            symbol: 'none',
+            lineStyle: { width: 2, color: '#4285f4' },
+            areaStyle: { color: 'rgba(66, 133, 244, 0.1)' }
+          },
+          {
+            name: '+ Employee NI',
+            type: 'line',
+            data: combinedRates,
+            symbol: 'none',
+            lineStyle: { width: 2, color: '#34a853' },
+            areaStyle: { color: 'rgba(52, 168, 83, 0.1)' }
+          },
+          {
+            name: '+ Employer Tax',
+            type: 'line',
+            data: labourWedges,
+            symbol: 'none',
+            lineStyle: { width: 2, color: '#ea4335' },
+            areaStyle: { color: 'rgba(234, 67, 53, 0.1)' }
+          }
+        ]
+      };
+
+      this.marginalRateChart.setOption(option);
+    },
+
     applyLevers(preset) {
       this.levers = {
         abolishNi: preset.abolishNi ?? false,
@@ -691,8 +845,11 @@ window.fiscalApp = function() {
       // Update share URL
       this.updateShareUrl();
 
-      // Render decile chart (delay to ensure DOM is ready)
-      setTimeout(() => this.renderDecileChart(), 50);
+      // Render charts (delay to ensure DOM is ready)
+      setTimeout(() => {
+        this.renderDecileChart();
+        this.renderMarginalRateChart();
+      }, 50);
     },
 
     updateShareUrl() {

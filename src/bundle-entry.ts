@@ -12,11 +12,14 @@ export {
 } from "./domain/config";
 
 export { runScenario } from "./domain/scenario";
+export { computeMarginalRateSchedule } from "./domain/marginalRates";
 
 export type {
   PolicyLevers,
   ScenarioResult,
   ScenarioRunnerDeps,
+  MarginalRatePoint,
+  MarginalRateSchedule,
 } from "./domain/types";
 export type { ScenarioRunnerDeps as RunnerDeps } from "./domain/scenario";
 

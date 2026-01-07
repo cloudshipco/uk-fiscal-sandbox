@@ -94,6 +94,23 @@ export interface PolicyLevers {
 
 import type { DecileImpactResult } from "./deciles";
 
+// ============================================================================
+// Marginal Rate Schedule Types
+// ============================================================================
+
+export interface MarginalRatePoint {
+  income: number;
+  incomeTaxRate: number;      // marginal income tax only (0..1)
+  employeeNiRate: number;     // employee NI rate at this income
+  employerTaxRate: number;    // employer NI/employment tax rate
+  combinedRate: number;       // income tax + employee NI (0..1)
+  labourWedge: number;        // total labour wedge: income tax + employee NI + employer tax (0..1)
+}
+
+export interface MarginalRateSchedule {
+  points: MarginalRatePoint[];
+}
+
 export interface ScenarioResult {
   revenueByHead: {
     incomeTax: number;
